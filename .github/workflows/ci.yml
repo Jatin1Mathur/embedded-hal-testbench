@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        sanitizer: ["", address, thread]
+
+    name: ${{ matrix.compiler }} ${{ matrix.sanitizer || 'no-sanitizer' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      # Warnings are errors (-Werror), so any new warning fails the build.
+      - name: Configure
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DSANITIZER=${{ matrix.sanitizer }}
+
+      - name: Build
+        run: cmake --build build
+
+      # address = AddressSanitizer + UndefinedBehaviorSanitizer
+      # thread  = ThreadSanitizer (checks the lock-free ring buffer for data races)
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
