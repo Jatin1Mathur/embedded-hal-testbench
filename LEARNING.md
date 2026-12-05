@@ -9,8 +9,9 @@ Read `register_bus.hpp` and `mmio_register_bus.hpp`.
 - What is the cost of a virtual call, and when would firmware avoid it? (Answer: templates/static polymorphism.)
 
 ## 2. Registers and bit fields (`temp_sensor_regs.hpp`, `bitfield.hpp`)
-- Write `set_field` on paper for width=2, shift=2, value=3.
-- Why is `field_mask(32, 0)` a special case? (Shifting a 32-bit value by 32 is undefined behaviour.)
+- Work out `Field<2, 2>::set(0, 3)` on paper (shift=2, width=2, value=3).
+- Why is `Field<0, 32>::mask` a special case? (Shifting a 32-bit value by 32 is undefined behaviour.)
+- What makes the helpers type-safe? (Each field is its own type; shift/width are template parameters checked by `static_assert`, so an invalid field does not compile and a `Bit` cannot be used as a `Field`.)
 - Why are START and RESET "self-clearing"?
 
 ## 3. The driver (`src/temp_sensor.cpp`)

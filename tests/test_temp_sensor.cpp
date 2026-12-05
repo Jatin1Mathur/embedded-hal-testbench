@@ -4,7 +4,6 @@
 #include "drivers/temp_sensor.hpp"
 #include "drivers/temp_sensor_regs.hpp"
 #include "sim/sim_temp_sensor.hpp"
-#include "util/bitfield.hpp"
 
 using drivers::Resolution;
 using drivers::SensorStatus;
@@ -27,7 +26,7 @@ TEST(TempSensorDriverMock, InitChecksIdThenResetsThenConfigures) {
     InSequence order;  // the calls below must happen in exactly this order
 
     EXPECT_CALL(bus, read32(regs::kId)).WillOnce(Return(regs::kDeviceId));
-    EXPECT_CALL(bus, write32(regs::kCtrl, util::bit(regs::kCtrlResetBit)));
+    EXPECT_CALL(bus, write32(regs::kCtrl, regs::CtrlReset::mask));
     EXPECT_CALL(bus, write32(regs::kCtrl, 0b1100u));  // RESOLUTION = 3 in bits [3:2]
 
     TempSensorDriver driver(bus);
@@ -51,8 +50,8 @@ TEST(TempSensorDriverMock, StartKeepsResolutionBits) {
     driver.init(Resolution::Bits10);
 
     // START must be OR-ed onto the configuration, not overwrite it.
-    EXPECT_CALL(bus, write32(regs::kCtrl, 0b0100u | util::bit(regs::kCtrlStartBit)));
-    EXPECT_CALL(bus, read32(regs::kStatus)).WillOnce(Return(util::bit(regs::kStatusReadyBit)));
+    EXPECT_CALL(bus, write32(regs::kCtrl, 0b0100u | regs::CtrlStart::mask));
+    EXPECT_CALL(bus, read32(regs::kStatus)).WillOnce(Return(regs::StatusReady::mask));
     EXPECT_CALL(bus, read32(regs::kData)).WillOnce(Return(16u));  // 1.000 degC
 
     const auto reading = driver.read();
@@ -64,7 +63,7 @@ TEST(TempSensorDriverMock, ErrorBitWinsOverReady) {
     MockRegisterBus bus;
     EXPECT_CALL(bus, write32(_, _)).Times(::testing::AnyNumber());
     EXPECT_CALL(bus, read32(regs::kStatus))
-        .WillOnce(Return(util::bit(regs::kStatusErrorBit) | util::bit(regs::kStatusReadyBit)));
+        .WillOnce(Return(regs::StatusError::mask | regs::StatusReady::mask));
     EXPECT_CALL(bus, read32(regs::kData)).Times(0);  // never read invalid data
 
     TempSensorDriver driver(bus);

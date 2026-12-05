@@ -4,7 +4,6 @@
 
 #include "drivers/temp_sensor_regs.hpp"
 #include "hal/register_bus.hpp"
-#include "util/bitfield.hpp"
 
 namespace sim {
 
@@ -32,7 +31,7 @@ public:
                 advance_conversion();
                 return status_;
             case r::kData:
-                status_ &= ~util::bit(r::kStatusReadyBit);  // read clears READY
+                status_ &= ~r::StatusReady::mask;  // read clears READY
                 return static_cast<std::uint16_t>(raw_temperature);
             case r::kId:
                 return device_id;
@@ -48,7 +47,7 @@ public:
         if (offset != r::kCtrl) {
             return;  // other registers are read-only
         }
-        if (util::test_bit(value, r::kCtrlResetBit)) {
+        if (r::CtrlReset::test(value)) {
             ++resets;
             status_ = 0;
             remaining_ = 0;
@@ -56,10 +55,10 @@ public:
             return;
         }
         // START and RESET are self-clearing; keep only the configuration.
-        ctrl = value & ~(util::bit(r::kCtrlStartBit) | util::bit(r::kCtrlResetBit));
-        if (util::test_bit(value, r::kCtrlStartBit)) {
+        ctrl = value & ~(r::CtrlStart::mask | r::CtrlReset::mask);
+        if (r::CtrlStart::test(value)) {
             ++conversions_started;
-            status_ = util::bit(r::kStatusBusyBit);
+            status_ = r::StatusBusy::mask;
             remaining_ = conversion_polls;
         }
     }
@@ -67,14 +66,14 @@ public:
 private:
     void advance_conversion() {
         namespace r = drivers::temp_sensor_regs;
-        if (!util::test_bit(status_, r::kStatusBusyBit) || stuck_busy) {
+        if (!r::StatusBusy::test(status_) || stuck_busy) {
             return;
         }
         if (remaining_ > 0) {
             --remaining_;
             return;
         }
-        status_ = inject_error ? util::bit(r::kStatusErrorBit) : util::bit(r::kStatusReadyBit);
+        status_ = inject_error ? r::StatusError::mask : r::StatusReady::mask;
     }
 
     std::uint32_t status_ = 0;

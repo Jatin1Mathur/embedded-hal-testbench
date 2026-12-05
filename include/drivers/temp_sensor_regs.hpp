@@ -6,6 +6,7 @@
 
 // Register map of a (simulated) memory-mapped temperature sensor.
 // Written like a datasheet: offsets, bit positions and field widths.
+// Every bit and field is its own type (see util/bitfield.hpp).
 namespace drivers::temp_sensor_regs {
 
 // Register offsets from the device base address.
@@ -15,19 +16,17 @@ constexpr std::uint32_t kData = 0x08;    // conversion result       (R, read cle
 constexpr std::uint32_t kId = 0x0C;      // device identification   (R)
 
 // CTRL bits and fields
-constexpr unsigned kCtrlStartBit = 0;   // write 1: start one conversion (self-clearing)
-constexpr unsigned kCtrlResetBit = 1;   // write 1: soft reset (self-clearing)
-constexpr unsigned kCtrlResShift = 2;   // RESOLUTION field [3:2]
-constexpr unsigned kCtrlResWidth = 2;
+using CtrlStart = util::Bit<0>;           // write 1: start one conversion (self-clearing)
+using CtrlReset = util::Bit<1>;           // write 1: soft reset (self-clearing)
+using CtrlResolution = util::Field<2, 2>; // RESOLUTION field [3:2]
 
 // STATUS bits
-constexpr unsigned kStatusBusyBit = 0;   // conversion in progress
-constexpr unsigned kStatusReadyBit = 1;  // result available in DATA
-constexpr unsigned kStatusErrorBit = 2;  // conversion failed
+using StatusBusy = util::Bit<0>;   // conversion in progress
+using StatusReady = util::Bit<1>;  // result available in DATA
+using StatusError = util::Bit<2>;  // conversion failed
 
 // DATA: signed 16-bit two's complement in bits [15:0], unit = 1/16 degC
-constexpr unsigned kDataShift = 0;
-constexpr unsigned kDataWidth = 16;
+using DataTemp = util::Field<0, 16>;
 
 // ID register value: ASCII "TSN1"
 constexpr std::uint32_t kDeviceId = 0x54534E31;
