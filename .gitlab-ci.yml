@@ -1,0 +1,39 @@
+# GitLab CI for embedded-hal-testbench
+# Same checks as .github/workflows/ci.yml:
+#   2 compilers (GCC, Clang) x 3 builds (no sanitizer, ASan+UBSan, TSan) = 6 jobs.
+# Warnings are errors (-Werror in CMakeLists.txt), so any new warning fails the pipeline.
+# Test results are shown in the merge request (JUnit report from CTest).
+
+stages:
+  - build-and-test
+
+default:
+  image: ubuntu:24.04
+
+variables:
+  DEBIAN_FRONTEND: noninteractive
+  BUILD_DIR: build
+
+build-and-test:
+  stage: build-and-test
+  parallel:
+    matrix:
+      - COMPILER: [g++, clang++]
+        SANITIZER: ["none", "address", "thread"]
+  before_script:
+    # git: FetchContent downloads GoogleTest
+    # libclang-rt-18-dev: sanitizer runtime that Clang needs for ASan/TSan
+    - apt-get update -qq
+    - apt-get install -y -qq cmake ninja-build g++ clang libclang-rt-18-dev git ca-certificates
+  script:
+    - export CXX=$COMPILER
+    - if [ "$SANITIZER" = "none" ]; then SAN=""; else SAN="$SANITIZER"; fi
+    - cmake -S . -B $BUILD_DIR -G Ninja -DCMAKE_BUILD_TYPE=Debug -DSANITIZER=$SAN
+    - cmake --build $BUILD_DIR
+    # address = AddressSanitizer + UndefinedBehaviorSanitizer
+    # thread  = ThreadSanitizer (checks the lock-free ring buffer for data races)
+    - ctest --test-dir $BUILD_DIR --output-on-failure --output-junit junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: $BUILD_DIR/junit.xml
